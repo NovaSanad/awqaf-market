@@ -11,7 +11,7 @@ import {
   createOrder, watchOutgoingOrders, watchIncomingOrders, watchAllOrders, updateOrder,
   watchTheme, saveTheme, DEFAULT_THEME,
   adminDocExists, adminSignIn, createAdmin, isCurrentUserAdmin
-} from "./data.js";
+} from "./data.js?v=6";
 
 /* ---------------- icons ---------------- */
 const P = {
