@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سوق الأوقاف — نظام التصميم</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+:root{
+  --ink-0:#060708;--ink-1:#0D1012;--ink-2:#121517;--ink-3:#191D20;
+  --line:rgba(255,255,255,.085);--line-2:rgba(255,255,255,.14);
+  --t1:#fff;--t2:#A6AEB2;--t3:#6F797D;
+  --turq:#2ED9C3;--mint:#9BF2A0;--ongrad:#04120E;
+  --grad:linear-gradient(102deg,#2ED9C3 0%,#9BF2A0 100%);
+  --warn:#FFC46B;--danger:#FF6F61;--violet:#B49CFF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink-0);color:var(--t1);
+  font-family:'PlexAr','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 500px at 80% -10%,rgba(46,217,195,.09),transparent 65%);}
+.wrap{max-width:920px;margin:0 auto;padding:40px 22px 90px}
+.logo{width:54px;height:54px;border-radius:17px;background:var(--grad);display:grid;place-items:center;color:var(--ongrad);box-shadow:0 12px 30px rgba(46,217,195,.25)}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}
+.lead{color:var(--t2);margin:0 0 6px;max-width:60ch}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--turq);background:rgba(46,217,195,.12);border:1px solid rgba(46,217,195,.25);padding:4px 10px;border-radius:999px;margin-top:12px}
+h2{font-size:19px;margin:44px 0 4px;letter-spacing:-.3px}
+h2 .n{color:var(--t3);font-size:13px;font-weight:600;margin-inline-start:8px}
+p.sub{color:var(--t3);font-size:13.5px;margin:0 0 18px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:700px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
+.sw{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--ink-1)}
+.sw .chip-c{height:64px}
+.sw .meta{padding:10px 12px}
+.sw .nm{font-size:12.5px;font-weight:700}
+.sw .hx{font-size:11.5px;color:var(--t3);font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.sw .use{font-size:11.5px;color:var(--t2);margin-top:4px;line-height:1.5}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .spec{width:150px;flex:0 0 auto;color:var(--t3);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.5}
+.row .demo{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:16px;font-size:15px;font-weight:600;border:0;cursor:pointer}
+.bp{background:var(--grad);color:var(--ongrad);box-shadow:0 10px 26px rgba(46,217,195,.22),inset 0 1px 0 rgba(255,255,255,.4)}
+.bg2{background:var(--ink-2);border:1px solid var(--line-2);color:var(--t1)}
+.bq{background:transparent;color:var(--t2)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:8px;font-size:11.5px;font-weight:700}
+.bm{background:rgba(155,242,160,.14);color:var(--mint)}
+.bt{background:rgba(46,217,195,.14);color:var(--turq)}
+.bg3{background:rgba(255,255,255,.07);color:var(--t2)}
+.bw{background:rgba(255,196,107,.14);color:var(--warn)}
+.bd{background:rgba(255,111,97,.14);color:var(--danger)}
+.bv{background:rgba(180,156,255,.14);color:var(--violet)}
+.card{background:linear-gradient(180deg,#14181B,#0E1114);border:1px solid var(--line);border-radius:22px;padding:16px}
+.field{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;min-height:52px;display:flex;align-items:center;padding:0 14px;color:var(--t3);font-size:15px}
+.field.focus{border-color:rgba(46,217,195,.55);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:999px;background:var(--ink-2);border:1px solid var(--line);color:var(--t2);font-size:13.5px;font-weight:600}
+.chip.on{background:var(--grad);border-color:transparent;color:var(--ongrad)}
+.tabs{display:flex;justify-content:space-around;background:rgba(8,9,10,.9);border:1px solid var(--line);border-radius:18px;padding:8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--t3);min-width:64px}
+.tab.on{color:#fff}
+.note{border:1px solid rgba(46,217,195,.2);background:rgba(46,217,195,.07);border-radius:14px;padding:14px 16px;font-size:13.5px;color:#CFE9E4;line-height:1.7}
+ul.rules{margin:0;padding-inline-start:18px;color:var(--t2);font-size:14px;line-height:1.9}
+ul.rules b{color:#fff;font-weight:600}
+.price{font-size:23px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.mono{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 5.6 4.6A1.5 1.5 0 0 1 7 3.5h10a1.5 1.5 0 0 1 1.4 1.1L20 10.5"/><path d="M4 10.5v8a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-8"/><path d="M4 10.5h16"/><path d="M9.5 20v-5h5v5"/></svg>
+    </div>
+    <div>
+      <h1>سوق الأوقاف</h1>
+      <p class="lead" style="margin-top:4px">نظام تصميم كامل · عربي RTL · موبايل 360 · PWA</p>
+    </div>
+  </div>
+  <span class="tag">أسود بريميوم · تدرج تركواز إلى نعناعي</span>
+
+  <h2>1 · الألوان <span class="n">Colour system</span></h2>
+  <p class="sub">أسود بيبني التسلسل، والتدرج بيحدد الفعل الأساسي بس. الألوان الوظيفية للحالات، ومش بتستخدم للزينة.</p>
+
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="sw"><div class="chip-c" style="background:#060708"></div><div class="meta"><div class="nm">الخلفية</div><div class="hx">#060708</div><div class="use">خلفية كل الشاشات</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:linear-gradient(180deg,#14181B,#0E1114)"></div><div class="meta"><div class="nm">الكارت</div><div class="hx">#14181B → #0E1114</div><div class="use">أسطح المحتوى</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#121517"></div><div class="meta"><div class="nm">حقل / شريحة</div><div class="hx">#121517</div><div class="use">المدخلات والفلاتر</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#191D20"></div><div class="meta"><div class="nm">مرتفع</div><div class="hx">#191D20</div><div class="use">حالة مختارة داخل حقل</div></div></div>
+  </div>
+
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="sw"><div class="chip-c" style="background:linear-gradient(102deg,#2ED9C3,#9BF2A0)"></div><div class="meta"><div class="nm">التدرج الأساسي</div><div class="hx">#2ED9C3 → #9BF2A0</div><div class="use">زر أساسي · شريحة مختارة</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#2ED9C3"></div><div class="meta"><div class="nm">تركواز</div><div class="hx">#2ED9C3</div><div class="use">لمسات · أيقونات · جاهز</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#9BF2A0"></div><div class="meta"><div class="nm">نعناعي</div><div class="hx">#9BF2A0</div><div class="use">مكتمل · فلوس ليك</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#04120E"></div><div class="meta"><div class="nm">نص على التدرج</div><div class="hx">#04120E</div><div class="use">دايمًا أسود مش أبيض</div></div></div>
+  </div>
+
+  <div class="grid g4">
+    <div class="sw"><div class="chip-c" style="background:#FFC46B"></div><div class="meta"><div class="nm">انتظار</div><div class="hx">#FFC46B</div><div class="use">قيد الانتظار · دفع جزء</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#FF6F61"></div><div class="meta"><div class="nm">خطر / خلص</div><div class="hx">#FF6F61</div><div class="use">ملغي · عليه فلوس</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#B49CFF"></div><div class="meta"><div class="nm">حساب</div><div class="hx">#B49CFF</div><div class="use">على الحساب · أدمن</div></div></div>
+    <div class="sw"><div class="chip-c" style="background:#A6AEB2"></div><div class="meta"><div class="nm">نص ثانوي</div><div class="hx">#A6AEB2 / #6F797D</div><div class="use">شرح · بيانات صغيرة</div></div></div>
+  </div>
+
+  <div class="note" style="margin-top:16px">قاعدة: تدرج واحد في الشاشة. لو فيه زر أساسي، مفيش شريحة تانية بتاخد التدرج في نفس الشاشة.</div>
+
+  <h2>2 · الخط <span class="n">Typography</span></h2>
+  <p class="sub">IBM Plex Sans Arabic — مستضاف مع التطبيق (مش من CDN) عشان يشتغل أوفلاين. أوزان 400 / 500 / 600 / 700 بس.</p>
+
+  <div style="border:1px solid var(--line);border-radius:18px;padding:6px 18px;background:var(--ink-1)">
+    <div class="row"><div class="spec">28px · 700 · -0.4<br>عنوان الشاشة</div><div class="demo" style="font-size:28px;font-weight:700;letter-spacing:-.4px">افتح محلك في السوق</div></div>
+    <div class="row"><div class="spec">22px · 700<br>عنوان كبير</div><div class="demo" style="font-size:22px;font-weight:700">أوردراتي</div></div>
+    <div class="row"><div class="spec">23px · 700 · tabular<br>السعر</div><div class="demo price">2,650 ج.م</div></div>
+    <div class="row"><div class="spec">17px · 600<br>عنوان كارت</div><div class="demo" style="font-size:17px;font-weight:600">المركز الذهبي</div></div>
+    <div class="row"><div class="spec">15px · 400<br>نص عادي</div><div class="demo">بتروح المحل، بتعاين القطعة، وبعدين تاخدها.</div></div>
+    <div class="row"><div class="spec">13px · 500<br>بيانات مساعدة</div><div class="demo" style="font-size:13px;color:var(--t2);font-weight:500">الدور الأرضي · محل 12 · 55 متر</div></div>
+    <div class="row"><div class="spec">11.5px · 600<br>ليبل / شارة</div><div class="demo" style="font-size:11.5px;font-weight:600;color:var(--t3);letter-spacing:.2px">قيد الانتظار · 11:05 ص</div></div>
+  </div>
+
+  <h2>3 · المسافات والشكل <span class="n">Spacing &amp; shape</span></h2>
+  <div class="grid g3">
+    <div class="card"><div style="font-size:13px;color:var(--t3);margin-bottom:8px">المسافات</div><div style="font-weight:600">4 · 8 · 12 · 16 · 20 · 24 · 32</div><div style="font-size:12.5px;color:var(--t2);margin-top:6px">حافة الشاشة 16px، بين الكروت 12px</div></div>
+    <div class="card"><div style="font-size:13px;color:var(--t3);margin-bottom:8px">الزوايا</div><div style="font-weight:600">22 كارت · 16 زر · 12 حقل · 999 شريحة</div><div style="font-size:12.5px;color:var(--t2);margin-top:6px">شيت من تحت: 28</div></div>
+    <div class="card"><div style="font-size:13px;color:var(--t3);margin-bottom:8px">اللمس</div><div style="font-weight:600">44px أقل حاجة · الزر الأساسي 52–56</div><div style="font-size:12.5px;color:var(--t2);margin-top:6px">المسافة بين أي زرين 8px على الأقل</div></div>
+  </div>
+
+  <h2>4 · المكونات <span class="n">Components</span></h2>
+  <div class="grid g2">
+    <div class="card">
+      <div style="font-size:13px;color:var(--t3);margin-bottom:12px">أزرار</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn bp">أكد الأوردر</button>
+        <button class="btn bg2">تفاصيل المحل</button>
+        <button class="btn bq">نسيت كلمة السر؟</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--t3);margin-bottom:12px">شارات الحالة</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <span class="badge bm">متوفر 6</span>
+        <span class="badge bw">آخر قطعتين</span>
+        <span class="badge bd">خلص</span>
+        <span class="badge bt">جاهز للاستلام</span>
+        <span class="badge bm">تم الاستلام</span>
+        <span class="badge bg3">كوبي</span>
+        <span class="badge bm">أصلي</span>
+        <span class="badge bv">على الحساب</span>
+        <span class="badge bw">قيد الانتظار</span>
+        <span class="badge bd">عليه فلوس</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--t3);margin-bottom:12px">حقول وفلاتر</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="field">01xxxxxxxxx</div>
+        <div class="field focus">شاشة iPhone 12</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="chip on">الكل</span><span class="chip">شاشة</span><span class="chip">بطارية</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--t3);margin-bottom:12px">شريط التابات</div>
+      <div class="tabs">
+        <div class="tab on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10.5 5.6 4.6A1.5 1.5 0 0 1 7 3.5h10a1.5 1.5 0 0 1 1.4 1.1L20 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-8Z"/></svg><span>محلي</span><span style="width:16px;height:2px;border-radius:2px;background:var(--grad)"></span></div>
+        <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>دور</span></div>
+        <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Z"/></svg><span>أوردراتي</span></div>
+        <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 9h13.5"/></svg><span>خزنتي</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>5 · قواعد الشاشة <span class="n">Layout rules</span></h2>
+  <ul class="rules">
+    <li><b>360px</b> عرض التصميم، والتاب بار 4 عناصر بس.</li>
+    <li><b>سعر واحد كبير</b> في الكارت — الرقم هو البطل، وباقي البيانات 13px.</li>
+    <li><b>RTL كامل</b>: الأيقونة على اليمين، السعر في آخر السطر (شمال)، وأسهم الرجوع بتشاور يمين.</li>
+    <li><b>الأرقام لاتينية</b> (2,650) عشان تتقري بسرعة، والعملة "ج.م" بعد الرقم.</li>
+    <li><b>الشارة فوق النص</b>: حالة التوفر والدفع دايمًا شارة، مش جملة.</li>
+    <li><b>شريط سفلي ثابت</b> فيه الإجمالي + زر التأكيد في كل شاشة دفع.</li>
+  </ul>
+
+  <div class="note" style="margin-top:26px">البروتوتايب التفاعلي: <a href="./" style="color:#9BF2A0">افتح التطبيق</a> · وكل شاشة لها لينك مباشر من صفحة "معاينة كل الشاشات".</div>
+
+</div>
+</body>
+</html>
