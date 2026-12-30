@@ -63,6 +63,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- categories (each shop builds its own list) ----------
+    match /categories/{categoryId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.shopId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && (resource.data.shopId == request.auth.uid || isAdmin());
+    }
+
     // ---------- products ----------
     match /products/{productId} {
       allow read: if signedIn();
