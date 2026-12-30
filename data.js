@@ -113,22 +113,24 @@ export function watchAllProducts(cb) {
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   });
 }
-/* ---------- categories: each shop creates its own, no fixed list ---------- */
-export function watchMyCategories(uid, cb) {
-  const q = query(collection(db, "categories"), where("shopId", "==", uid));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+/* ---------- categories ----------
+   Each shop writes its own category list, stored on its own shop document
+   (shops/{uid}.categories). That keeps them private to the shop, needs no
+   extra collection, and is already covered by the deployed security rules. */
+export async function addCategory(shop, name) {
+  const cats = Array.isArray(shop.categories) ? shop.categories : [];
+  const next = [...cats, { id: 'c' + Date.now().toString(36), name, createdAt: nowISO() }];
+  return updateDoc(doc(db, "shops", shop.id), { categories: next });
 }
-export function watchAllCategories(cb) {
-  return onSnapshot(collection(db, "categories"), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+export async function renameCategory(shop, categoryId, name) {
+  const cats = Array.isArray(shop.categories) ? shop.categories : [];
+  const next = cats.map((c) => (c.id === categoryId ? { ...c, name } : c));
+  return updateDoc(doc(db, "shops", shop.id), { categories: next });
 }
-export async function addCategory(uid, name) {
-  return addDoc(collection(db, "categories"), { shopId: uid, name, createdAt: nowISO() });
-}
-export async function renameCategory(id, name) {
-  return updateDoc(doc(db, "categories", id), { name });
-}
-export async function deleteCategory(id) {
-  return deleteDoc(doc(db, "categories", id));
+export async function deleteCategory(shop, categoryId) {
+  const cats = Array.isArray(shop.categories) ? shop.categories : [];
+  const next = cats.filter((c) => c.id !== categoryId);
+  return updateDoc(doc(db, "shops", shop.id), { categories: next });
 }
 
 /* The image is optional. When the shop adds one, the browser shrinks it and

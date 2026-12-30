@@ -7,7 +7,7 @@ import {
   watchAuth, signUpShop, signInShop, signOutUser,
   watchShop, watchAllShops, updateShop, syncTrialState,
   watchMyProducts, watchAllProducts, addProduct, deleteProduct,
-  watchMyCategories, watchAllCategories, addCategory, renameCategory, deleteCategory,
+  addCategory, renameCategory, deleteCategory,
   createOrder, watchOutgoingOrders, watchIncomingOrders, watchAllOrders, updateOrder,
   watchTheme, saveTheme, DEFAULT_THEME,
   adminDocExists, adminSignIn, createAdmin, isCurrentUserAdmin
@@ -1302,8 +1302,8 @@ document.addEventListener('click', async (e) => {
         if (!name) { toast('اكتب اسم القسم'); return; }
         S.ui.busy = true;
         try {
-          if (S.catDraft.mode === 'edit') await renameCategory(S.catDraft.id, name);
-          else await addCategory(S.user.uid, name);
+          if (S.catDraft.mode === 'edit') await renameCategory(S.shop, S.catDraft.id, name);
+          else await addCategory(S.shop, name);
           S.ui.busy = false; closeSheet(); render(); toast('القسم اتحفظ');
         } catch (err) { S.ui.busy = false; toast(errMsg(err)); }
         break;
@@ -1312,7 +1312,7 @@ document.addEventListener('click', async (e) => {
         const catId = id || S.catDraft.id;
         const items = S.myProducts.filter((p) => p.categoryId === catId);
         for (const p of items) { try { await deleteProduct(p.id); } catch (e) {} }
-        await deleteCategory(catId);
+        await deleteCategory(S.shop, catId);
         closeSheet(); render(); toast('القسم وقطعه اتشالوا');
         break;
       }
@@ -1480,12 +1480,13 @@ watchAuth(async (user) => {
       unsubs.push(watchAllShops((list) => { S.allShops = list; render(); }));
       unsubs.push(watchAllOrders((list) => { S.allOrders = list; render(); }));
       unsubs.push(watchAllProducts((list) => { S.allProducts = list; render(); }));
-      unsubs.push(watchAllCategories((list) => { S.allCategories = list; render(); }));
+
       if (location.hash !== '#/admin') location.hash = '#/admin';
     } else {
       unsubs.push(watchShop(user.uid, async (shop) => {
         if (!shop) { S.shop = null; render(); return; }
         S.shop = shop;
+        S.myCategories = Array.isArray(shop.categories) ? shop.categories : [];
         render();
         try {
           const synced = await syncTrialState(shop);
@@ -1493,8 +1494,7 @@ watchAuth(async (user) => {
         } catch (e) {}
       }));
       unsubs.push(watchMyProducts(user.uid, (list) => { S.myProducts = list; render(); }));
-      unsubs.push(watchMyCategories(user.uid, (list) => { S.myCategories = list; render(); }));
-      unsubs.push(watchAllCategories((list) => { S.allCategories = list; render(); }));
+
       unsubs.push(watchOutgoingOrders(user.uid, (list) => { S.outOrders = list; render(); }));
       unsubs.push(watchIncomingOrders(user.uid, (list) => { S.inOrders = list; render(); }));
       unsubs.push(watchAllShops((list) => { S.allShops = list; render(); }));
