@@ -1362,7 +1362,7 @@ watchAuth(async (user) => {
     }
     const admin = await isCurrentUserAdmin(user.uid).catch(() => false);
     S.admin.isAdmin = admin;
-    S.admin.exists = true;
+    S.admin.exists = await adminDocExists().catch(() => null);
 
     if (admin) {
       unsubs.push(watchAllShops((list) => { S.allShops = list; render(); }));
