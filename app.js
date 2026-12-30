@@ -496,7 +496,10 @@ function vStore(id){
     ${focus?`
     <div class="shead"><h2>القطعة اللي بتدور عليها</h2></div>
     <div class="card">
-      <div class="thumb xl" style="height:104px;margin-bottom:14px">${ic((PARTS.find(x=>x.k===focus.part)||{}).i||'box',38,1.4)}</div>
+      <div class="thumb xl" style="height:104px;margin-bottom:14px;flex-direction:column;gap:6px">
+        ${ic((PARTS.find(x=>x.k===focus.part)||{}).i||'box',34,1.4)}
+        <span class="t-xs" style="color:var(--t3);font-weight:500">صورة القطعة</span>
+      </div>
       <div class="hstack" style="justify-content:space-between;align-items:flex-start">
         <div>
           <div style="font-size:18px;font-weight:700;letter-spacing:-.2px">${partName(focus.part)} ${focus.model}</div>
