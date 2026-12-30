@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// ============================================================
+// Awqaf Market — Firestore security rules
+//
+// No paid server is needed for this app. Firebase Auth identifies
+// each shop, and these rules decide who may read what:
+//   - every signed-in shop can read shops + products (that is the market)
+//   - a shop can only write its own shop doc and its own products
+//   - an order is readable only by the two shops in it (or the admin)
+//   - Khazna is not a collection: it is computed from the orders a shop
+//     is allowed to read, so a shop can never see another shop's money
+//   - the admin is one Firebase Auth user; its uid is stored once in
+//     config/admin at first-run setup, and only that uid gets admin rights
+//
+// When a paid domain is bought later, nothing here changes: the domain
+// points at the same GitHub Pages site and the same Firebase project,
+// and every document stays exactly where it is.
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function adminPath() {
+      return /databases/$(database)/documents/config/admin;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(adminPath())
+        && get(adminPath()).data.uid == request.auth.uid;
+    }
+
+    // ---------- app config: theme (public) + admin identity ----------
+    match /config/{docId} {
+      // the theme must apply on the login screen, before anyone signs in
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // first run only: the admin account claims this document once
+    match /config/admin {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.auth.token.email == 'admin@awqaf.local'
+        && !exists(/databases/$(database)/documents/config/admin)
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- shops ----------
+    match /shops/{shopId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && shopId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.phone is string;
+      allow update: if signedIn() && (shopId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---------- products ----------
+    match /products/{productId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.shopId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && (resource.data.shopId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- orders ----------
+    match /orders/{orderId} {
+      allow read: if signedIn() && (
+        resource.data.fromShopId == request.auth.uid ||
+        resource.data.toShopId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if signedIn()
+        && request.resource.data.fromShopId == request.auth.uid
+        && request.resource.data.toShopId != request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.fromShopId == request.auth.uid ||
+        resource.data.toShopId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}
