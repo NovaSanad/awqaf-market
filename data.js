@@ -113,15 +113,38 @@ export function watchAllProducts(cb) {
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   });
 }
+/* ---------- categories: each shop creates its own, no fixed list ---------- */
+export function watchMyCategories(uid, cb) {
+  const q = query(collection(db, "categories"), where("shopId", "==", uid));
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+export function watchAllCategories(cb) {
+  return onSnapshot(collection(db, "categories"), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+export async function addCategory(uid, name) {
+  return addDoc(collection(db, "categories"), { shopId: uid, name, createdAt: nowISO() });
+}
+export async function renameCategory(id, name) {
+  return updateDoc(doc(db, "categories", id), { name });
+}
+export async function deleteCategory(id) {
+  return deleteDoc(doc(db, "categories", id));
+}
+
+/* The image is optional. When the shop adds one, the browser shrinks it and
+   stores it inside the product document as a small data URL — that keeps the
+   app on the free Firebase plan with no Storage bucket to pay for. */
 export async function addProduct(uid, p) {
   return addDoc(collection(db, "products"), {
     shopId: uid,
-    part: p.part, partName: p.partName,
+    categoryId: p.categoryId,
+    categoryName: p.categoryName,
+    name: p.name,
     model: p.model,
     price: Number(p.price),
     qty: Number(p.qty),
     cond: p.cond,
-    photo: p.photo || "",
+    image: p.image || "",
     createdAt: nowISO()
   });
 }
@@ -144,9 +167,9 @@ export async function createOrder({ fromShop, toShop, product, qty, paymentType,
     toShopId: toShop.id,
     toShopName: toShop.name,
     productId: product.id,
-    part: product.part,
-    partName: product.partName,
-    model: product.model,
+    name: product.name,
+    categoryName: product.categoryName || "",
+    model: product.model || "",
     price: Number(product.price),
     qty: Number(qty),
     total,

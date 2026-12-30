@@ -7,6 +7,7 @@ import {
   watchAuth, signUpShop, signInShop, signOutUser,
   watchShop, watchAllShops, updateShop, syncTrialState,
   watchMyProducts, watchAllProducts, addProduct, deleteProduct,
+  watchMyCategories, watchAllCategories, addCategory, renameCategory, deleteCategory,
   createOrder, watchOutgoingOrders, watchIncomingOrders, watchAllOrders, updateOrder,
   watchTheme, saveTheme, DEFAULT_THEME,
   adminDocExists, adminSignIn, createAdmin, isCurrentUserAdmin
@@ -77,6 +78,8 @@ const S = {
   shop: null,
   myProducts: [],
   allProducts: [],
+  myCategories: [],
+  allCategories: [],
   allShops: [],
   outOrders: [],
   inOrders: [],
@@ -85,9 +88,10 @@ const S = {
   admin: { isAdmin: false, exists: null, checked: false, error: '' },
   ready: false,
   ui: { authMode: 'new', busy: false, error: '' },
-  search: { q: '', part: 'all', cond: 'all', sort: 'near' },
+  search: { q: '', cat: 'all', cond: 'all', sort: 'name' },
   order: { qty: 1, pay: 'cash', paid: '' },
-  draft: { part: 'screen', model: '', price: '', qty: 1, cond: 'original', photo: false },
+  draft: { categoryId: '', name: '', model: '', price: '', qty: 1, cond: 'original', image: '' },
+  catDraft: { mode: 'add', id: '', name: '' },
   adminTab: 'shops',
   ordersTab: 'out',
   khaznaTab: 'all',
@@ -345,6 +349,12 @@ function subBadge(shop) {
               : shop.subscriptionStatus === 'active' ? ` · لحد ${fmtDay(shop.trialEndDate)}` : '';
   return `<span class="badge ${st.c}">${st.n}${extra}</span>`;
 }
+function itemThumb(p, size = 58) {
+  if (p.image) {
+    return `<div class="thumb" style="width:${size}px;height:${size}px;padding:0;overflow:hidden;border-radius:14px"><img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`;
+  }
+  return `<div class="thumb ${p.cond === 'copy' ? 'v2' : ''}" style="width:${size}px;height:${size}px">${ic('box', size > 50 ? 24 : 20)}</div>`;
+}
 
 function vShop() {
   if (!S.shop) {
@@ -355,14 +365,12 @@ function vShop() {
     </div>`, { active: '#/shop' });
   }
   const s = S.shop;
-  const prods = S.myProducts;
+  const cats = S.myCategories.slice().sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   const expired = s.subscriptionStatus === 'expired';
   const blocked = s.status === 'blocked';
+  const itemsIn = (catId) => S.myProducts.filter((p) => p.categoryId === catId);
   return view(`
-  ${appbar({
-    title: 'محلي', sub: s.name,
-    action: `<button class="iconbtn" data-a="logout" title="خروج">${ic('logout', 20)}</button>`
-  })}
+  ${appbar({ title: 'محلي', sub: s.name, action: `<button class="iconbtn" data-a="logout" title="خروج">${ic('logout', 20)}</button>` })}
   <div class="scroll with-tab">
 
     <div class="card glow">
@@ -390,61 +398,90 @@ function vShop() {
       <p class="t-sm" style="margin:6px 0 0">الاشتراك 30 يوم كاش للأدمن. لحد ما تجدده، قطعك مش بتظهر في البحث — وكل بياناتك محفوظة.</p></div>` : ''}
 
     ${s.status === 'pending' ? `<div class="pill-note" style="margin-top:12px">
-      ${ic('clock', 16)}<span>محلك مستني موافقة الأدمن. تقدر تضيف قطعك من دلوقتي، وأول ما يفعّله تظهر لكل المحلات.</span></div>` : ''}
+      ${ic('clock', 16)}<span>محلك مستني موافقة الأدمن. تقدر تضيف أقسامك وقطعك من دلوقتي، وأول ما يفعّله تظهر لكل المحلات.</span></div>` : ''}
 
     <div class="shead">
-      <h2>منتجاتي</h2>
-      <span class="count">${prods.length} قطعة</span>
+      <h2>أقسامي</h2>
+      <span class="count">${cats.length} قسم · ${S.myProducts.length} قطعة</span>
     </div>
 
-    <button class="btn btn-primary" style="min-height:52px;font-size:15px;margin-bottom:12px" data-a="addprod">
-      ${ic('plus', 20, 2)} ضيف قطعة جديدة
+    <button class="btn btn-primary" style="min-height:52px;font-size:15px;margin-bottom:12px" data-a="add-cat">
+      ${ic('plus', 20, 2)} ضيف قسم جديد
     </button>
 
-    ${prods.length ? `<div class="card" style="padding:4px 16px">
-      ${prods.map((p) => `
-        <div class="prow">
-          <div class="thumb ${p.cond === 'copy' ? 'v2' : ''}">${ic(partIcon(p.part), 24)}</div>
+    ${cats.length ? cats.map((c) => {
+      const items = itemsIn(c.id);
+      return `<div class="card" style="padding:14px;margin-bottom:12px">
+        <div class="hstack" style="gap:10px">
+          <div style="width:38px;height:38px;border-radius:12px;background:var(--grad-soft);border:1px solid color-mix(in srgb,var(--p1) 25%,transparent);display:grid;place-items:center;color:var(--p1)">${ic('tag', 18)}</div>
           <div class="grow">
-            <div class="name">${esc(p.partName || partName(p.part))} ${esc(p.model)}</div>
-            <div class="hstack" style="gap:6px;margin-top:2px">
-              <span class="badge ${p.cond === 'original' ? 'badge-mint' : 'badge-grey'}">${p.cond === 'original' ? 'أصلي' : 'كوبي'}</span>
-              <span class="t-xs" style="font-weight:500">${p.qty > 0 ? 'متوفر ' + p.qty : 'خلص'}</span>
-            </div>
+            <div style="font-size:15px;font-weight:600">${esc(c.name)}</div>
+            <div class="t-xs" style="margin-top:2px;font-weight:500">${items.length} قطعة</div>
           </div>
-          <div style="text-align:left">
-            <div class="price num">${money(p.price)}</div>
-            <button class="t-xs" style="color:var(--t3);margin-top:4px" data-a="del-product" data-id="${p.id}">${ic('trash', 14)}</button>
-          </div>
-        </div>`).join('')}
-    </div>` : emptyState({
-      icon: 'box', title: 'لسه مفيش قطع في محلك',
-      text: 'أول قطعة تضيفها تظهر لكل محلات المجمع في البحث.',
-      action: `<button class="btn btn-ghost btn-sm" style="margin:14px auto 0" data-a="addprod">ضيف أول قطعة</button>`
+          <button class="iconbtn plain" style="width:36px;height:36px" data-a="edit-cat" data-id="${c.id}">${ic('sliders', 17)}</button>
+          <button class="iconbtn plain" style="width:36px;height:36px;color:var(--danger)" data-a="del-cat" data-id="${c.id}">${ic('trash', 17)}</button>
+        </div>
+
+        ${items.length ? `<div class="divider" style="margin:12px 0"></div>
+          ${items.map((p) => `
+            <div class="prow">
+              ${itemThumb(p, 48)}
+              <div class="grow">
+                <div class="name" style="font-size:14px">${esc(p.name)}</div>
+                <div class="t-xs" style="margin-top:2px;font-weight:500">${esc(p.model || '')} · ${p.cond === 'original' ? 'أصلي' : 'كوبي'} · ${p.qty > 0 ? 'متوفر ' + p.qty : 'خلص'}</div>
+              </div>
+              <div style="text-align:left">
+                <div class="num" style="font-size:15px;font-weight:700">${money(p.price)}</div>
+                <button class="t-xs" style="color:var(--t3);margin-top:4px" data-a="del-product" data-id="${p.id}">${ic('trash', 14)}</button>
+              </div>
+            </div>`).join('')}
+          <button class="btn btn-ghost btn-sm" style="margin-top:10px;width:100%" data-a="add-item" data-id="${c.id}">${ic('plus', 16)} ضيف قطعة في ${esc(c.name)}</button>`
+        : `<div style="margin-top:12px">
+            <p class="t-xs" style="margin:0 0 10px;font-weight:500">مفيش قطع في القسم ده لسه.</p>
+            <button class="btn btn-ghost btn-sm" style="width:100%" data-a="add-item" data-id="${c.id}">${ic('plus', 16)} ضيف أول قطعة</button>
+          </div>`}
+      </div>`;
+    }).join('') : emptyState({
+      icon: 'tag', title: 'مفيش أقسام لسه، ضيف قسمك الأول',
+      text: 'انت اللي بتسمّي أقسامك: شاشات، بطاريات، بوردات… أي اسم تحبه.',
+      action: `<button class="btn btn-primary btn-sm" style="margin:14px auto 0" data-a="add-cat">ضيف قسم</button>`
     })}
 
     <button class="btn btn-ghost" style="margin-top:12px" data-a="go" data-to="#/admin">${ic('shield', 18)} لوحة الإدارة</button>
   </div>`, { active: '#/shop' });
 }
 
-/* ---------------- add product ---------------- */
-function addProductSheet() {
-  const d = S.draft;
+/* ---------------- category sheet ---------------- */
+function categorySheet() {
+  const d = S.catDraft;
+  const editing = d.mode === 'edit';
   openSheet(`
-    <h3>ضيف قطعة</h3>
-    <p class="lead">القطعة تظهر لكل محلات المجمع في البحث.</p>
+    <h3>${editing ? 'عدّل اسم القسم' : 'قسم جديد'}</h3>
+    <p class="lead">القسم بيبقى بتاع محلك انت، وأي اسم تكتبه هو اللي هيظهر.</p>
+    <label class="field"><span class="lbl">اسم القسم</span>
+      <input class="input" id="c-name" placeholder="مثال: شاشات" value="${esc(d.name)}"></label>
+    <button class="btn btn-primary" data-a="save-cat" ${S.ui.busy ? 'disabled' : ''}>${editing ? 'احفظ الاسم' : 'أضف القسم'}</button>
+    ${editing ? `<button class="btn btn-quiet" style="color:var(--danger)" data-a="del-cat" data-id="${d.id}">امسح القسم</button>` : ''}
+  `);
+}
 
-    <span class="lbl" style="display:block;font-size:12.5px;font-weight:600;color:var(--t2);margin:0 0 8px 2px">نوع القطعة</span>
-    <div class="chips" style="margin-bottom:14px">
-      ${PARTS.map((p) => `<button class="chip ${d.part === p.k ? 'active' : ''}" data-a="draft-part" data-v="${p.k}">${p.n}</button>`).join('')}
-    </div>
+/* ---------------- item sheet ---------------- */
+function itemSheet() {
+  const d = S.draft;
+  const cat = S.myCategories.find((c) => c.id === d.categoryId);
+  openSheet(`
+    <h3>قطعة جديدة في ${cat ? esc(cat.name) : 'القسم'}</h3>
+    <p class="lead">الصورة اختيارية — تقدر تحفظ القطعة من غيرها.</p>
+
+    <label class="field"><span class="lbl">اسم القطعة</span>
+      <input class="input" id="i-name" placeholder="مثال: شاشة iPhone 11" value="${esc(d.name)}"></label>
 
     <label class="field"><span class="lbl">موديل الموبايل</span>
-      <input class="input" id="d-model" placeholder="مثال: iPhone 12" value="${esc(d.model)}"></label>
+      <input class="input" id="i-model" placeholder="مثال: iPhone 11" value="${esc(d.model)}"></label>
 
     <div class="row-2">
       <label class="field"><span class="lbl">السعر (ج.م)</span>
-        <input class="input num" id="d-price" inputmode="numeric" placeholder="0" value="${esc(d.price)}"></label>
+        <input class="input num" id="i-price" inputmode="numeric" placeholder="0" value="${esc(d.price)}"></label>
       <div class="field"><span class="lbl">الكمية</span>
         <div class="stepper" style="min-height:52px">
           <button data-a="draft-qty" data-v="+">+</button>
@@ -460,16 +497,42 @@ function addProductSheet() {
       <button class="${d.cond === 'copy' ? 'on' : ''}" data-a="draft-cond" data-v="copy">كوبي</button>
     </div>
 
-    <button class="card" style="width:100%;border-style:dashed;border-color:var(--line-2);display:flex;gap:12px;align-items:center;margin-bottom:16px" data-a="draft-photo">
-      <div class="thumb" style="width:52px;height:52px">${ic(d.photo ? 'check' : 'camera', 22)}</div>
-      <div style="text-align:right" class="grow">
-        <div style="font-size:14px;font-weight:600">${d.photo ? 'الصورة اتضافت' : 'صوّر القطعة'}</div>
-        <div class="t-xs" style="margin-top:2px;font-weight:500">${d.photo ? 'اضغط تغيّرها' : 'صورة واحدة تكفي'}</div>
-      </div>
-    </button>
+    <span class="lbl" style="display:block;font-size:12.5px;font-weight:600;color:var(--t2);margin:0 0 8px 2px">الصورة (اختياري)</span>
+    ${d.image ? `<div style="position:relative;margin-bottom:10px">
+        <img src="${d.image}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:16px;border:1px solid var(--line)">
+        <button class="iconbtn" style="position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;background:rgba(0,0,0,.55);color:#fff" data-a="img-clear">${ic('x', 16)}</button>
+      </div>` : ''}
+    <div class="row-2" style="margin-bottom:8px">
+      <button class="btn btn-ghost btn-sm" style="min-height:48px" data-a="img-camera">${ic('camera', 18)} صوّر</button>
+      <button class="btn btn-ghost btn-sm" style="min-height:48px" data-a="img-file">${ic('download', 18)} من الملفات</button>
+    </div>
+    <button class="btn btn-quiet" style="min-height:40px" data-a="img-skip">${d.image ? 'شيل الصورة' : 'من غير صورة — كمّل'}</button>
 
-    <button class="btn btn-primary" data-a="save-product" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'بيتحفظ…' : 'أضف القطعة للمحل'}</button>
+    <input type="file" id="img-cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="img-file" accept="image/*" hidden>
+
+    <button class="btn btn-primary" style="margin-top:12px" data-a="save-item" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'بيتحفظ…' : 'أضف القطعة'}</button>
   `);
+}
+
+/* ---------------- image handling ---------------- */
+function compressImage(file, cb) {
+  try {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 700;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => cb('');
+    img.src = url;
+  } catch (e) { cb(''); }
 }
 
 /* ---------------- search ---------------- */
@@ -481,38 +544,41 @@ function offers() {
   const q = S.search.q.trim().toLowerCase();
   return S.allProducts
     .filter((p) => p.shopId !== S.user.uid && ok.has(p.shopId))
-    .filter((p) => S.search.part === 'all' || p.part === S.search.part)
+    .filter((p) => S.search.cat === 'all' || p.categoryName === S.search.cat)
     .filter((p) => S.search.cond === 'all' || p.cond === S.search.cond)
-    .filter((p) => !q || `${p.partName || partName(p.part)} ${p.model}`.toLowerCase().includes(q))
+    .filter((p) => !q || `${p.name} ${p.categoryName || ''} ${p.model || ''}`.toLowerCase().includes(q))
     .map((p) => ({ p, s: shopById(p.shopId) }))
     .filter((o) => o.s)
-    .sort((a, b) => {
-      if (S.search.sort === 'cheap') return a.p.price - b.p.price;
-      return (a.s.name || '').localeCompare(b.s.name || '');
-    });
+    .sort((a, b) => S.search.sort === 'cheap' ? a.p.price - b.p.price : (a.s.name || '').localeCompare(b.s.name || ''));
 }
 function availBadge(qty) {
   if (!qty) return `<span class="badge badge-danger">خلص</span>`;
   if (qty <= 2) return `<span class="badge badge-warn">آخر ${qty === 1 ? 'قطعة' : 'قطعتين'}</span>`;
   return `<span class="badge badge-mint">متوفر ${qty}</span>`;
 }
+function marketCategories() {
+  const ok = new Set(visibleShops().map((s) => s.id));
+  const names = S.allProducts.filter((p) => p.shopId !== S.user.uid && ok.has(p.shopId)).map((p) => p.categoryName).filter(Boolean);
+  return [...new Set(names)].slice(0, 8);
+}
 function vSearch() {
   const list = offers();
+  const cats = marketCategories();
   const marketEmpty = S.allProducts.filter((p) => p.shopId !== S.user.uid).length === 0;
   return view(`
   ${appbar({ title: 'دور على قطعة', sub: 'في كل محلات المجمع' })}
   <div class="scroll with-tab">
     <div style="position:relative;margin-bottom:12px">
       <div style="position:absolute;inset-inline-start:14px;top:15px;color:var(--t3)">${ic('search', 20)}</div>
-      <input class="input" id="q" placeholder="موديل الموبايل أو اسم القطعة" value="${esc(S.search.q)}"
-        style="padding-inline-start:44px;padding-inline-end:44px;min-height:54px" data-a="search-input">
+      <input class="input" id="q" placeholder="اسم القطعة أو موديل الموبايل" value="${esc(S.search.q)}"
+        style="padding-inline-start:44px;padding-inline-end:44px;min-height:54px">
       ${S.search.q ? `<button data-a="clear-q" style="position:absolute;inset-inline-end:12px;top:13px;color:var(--t3);width:28px;height:28px;display:grid;place-items:center">${ic('x', 16)}</button>` : ''}
     </div>
 
-    <div class="chips" style="margin-bottom:10px">
-      <button class="chip ${S.search.part === 'all' ? 'active' : ''}" data-a="part" data-v="all">الكل</button>
-      ${PARTS.map((p) => `<button class="chip ${S.search.part === p.k ? 'active' : ''}" data-a="part" data-v="${p.k}">${p.n}</button>`).join('')}
-    </div>
+    ${cats.length ? `<div class="chips" style="margin-bottom:10px">
+      <button class="chip ${S.search.cat === 'all' ? 'active' : ''}" data-a="cat" data-v="all">الكل</button>
+      ${cats.map((c) => `<button class="chip ${S.search.cat === c ? 'active' : ''}" data-a="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>` : ''}
 
     <div class="hstack" style="gap:8px;margin-bottom:14px">
       <div class="seg" style="flex:1">
@@ -523,33 +589,29 @@ function vSearch() {
       <button class="iconbtn" data-a="filters" style="width:48px;height:48px">${ic('filter', 20)}</button>
     </div>
 
-    ${marketEmpty ? emptyState({
-      icon: 'search', title: 'السوق فاضي لسه',
-      text: 'أول ما المحلات تضيف قطعها، هتلاقيها هنا.'
-    }) : list.length ? `
+    ${marketEmpty ? emptyState({ icon: 'search', title: 'السوق فاضي لسه', text: 'أول ما المحلات تضيف قطعها، هتلاقيها هنا.' })
+    : list.length ? `
       <div class="hstack" style="justify-content:space-between;margin-bottom:10px">
         <span class="t-sm" style="font-weight:600">${list.length} عرض من ${new Set(list.map((o) => o.s.id)).size} محلات</span>
         <span class="t-xs" style="font-weight:500">${S.search.sort === 'cheap' ? 'الأرخص الأول' : 'بالاسم'}</span>
       </div>
       <div class="stack">${list.map(offerCard).join('')}</div>`
-    : emptyState({
-      icon: 'search', title: 'مفيش نتايج',
-      text: 'جرّب موديل تاني أو شيل الفلاتر.',
-      action: `<button class="btn btn-ghost btn-sm" style="margin:14px auto 0" data-a="reset-filters">شيل الفلاتر</button>`
-    })}
+    : emptyState({ icon: 'search', title: 'مفيش نتايج', text: 'جرّب اسم تاني أو شيل الفلاتر.',
+        action: `<button class="btn btn-ghost btn-sm" style="margin:14px auto 0" data-a="reset-filters">شيل الفلاتر</button>` })}
   </div>`, { active: '#/search' });
 }
 function offerCard({ p, s }) {
   return `<div class="card" style="padding:14px">
     <div class="hstack" style="gap:10px;margin-bottom:12px">
-      <div class="thumb" style="width:42px;height:42px;border-radius:13px">${ic(partIcon(p.part), 20)}</div>
+      ${itemThumb(p, 42)}
       <div class="grow">
         <div style="font-size:14.5px;font-weight:600">${esc(s.name)}</div>
         <div class="t-xs" style="margin-top:2px;font-weight:500">${esc(s.location || '')}</div>
       </div>
       <span class="badge badge-grey">${esc(s.type || 'محل')}</span>
     </div>
-    <div style="font-size:15px;font-weight:600;margin-bottom:8px">${esc(p.partName || partName(p.part))} ${esc(p.model)}</div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:4px">${esc(p.name)}</div>
+    <div class="t-xs" style="margin-bottom:8px;font-weight:500">${esc(p.categoryName || '')}${p.model ? ' · ' + esc(p.model) : ''}</div>
     <div class="hstack" style="justify-content:space-between">
       <div class="num" style="font-size:23px;font-weight:700;letter-spacing:-.5px">${money(p.price)}</div>
       <div class="hstack" style="gap:6px">
@@ -593,10 +655,10 @@ function vStore(id) {
     ${prods.length ? `<div class="card" style="padding:4px 16px">
       ${prods.map((p) => `
         <div class="prow">
-          <div class="thumb ${p.cond === 'copy' ? 'v2' : ''}" style="width:46px;height:46px;border-radius:12px">${ic(partIcon(p.part), 20)}</div>
+          ${itemThumb(p, 46)}
           <div class="grow">
-            <div class="name" style="font-size:14px">${esc(p.partName || partName(p.part))} ${esc(p.model)}</div>
-            <div class="t-xs" style="margin-top:2px;font-weight:500">${p.cond === 'original' ? 'أصلي' : 'كوبي'} · ${p.qty > 0 ? 'متوفر ' + p.qty : 'خلص'}</div>
+            <div class="name" style="font-size:14px">${esc(p.name)}</div>
+            <div class="t-xs" style="margin-top:2px;font-weight:500">${esc(p.categoryName || '')} · ${p.cond === 'original' ? 'أصلي' : 'كوبي'} · ${p.qty > 0 ? 'متوفر ' + p.qty : 'خلص'}</div>
           </div>
           <div style="text-align:left">
             <div class="num" style="font-size:15px;font-weight:700">${money(p.price)}</div>
@@ -625,7 +687,7 @@ function vOrder(pid) {
       <div class="hstack" style="gap:12px">
         <div class="thumb lg">${ic(partIcon(p.part), 26)}</div>
         <div class="grow">
-          <div style="font-size:15.5px;font-weight:600">${esc(p.partName || partName(p.part))} ${esc(p.model)}</div>
+          <div style="font-size:15.5px;font-weight:600">${esc(p.name)}</div>
           <div class="t-xs" style="margin-top:4px;font-weight:500">${s ? esc(s.name) + ' · ' + esc(s.location || '') : ''}</div>
           <div class="hstack" style="gap:6px;margin-top:6px">
             <span class="badge ${p.cond === 'original' ? 'badge-mint' : 'badge-grey'}">${p.cond === 'original' ? 'أصلي' : 'كوبي'}</span>
@@ -725,7 +787,7 @@ function orderCard(o, outgoing) {
     <div class="hstack" style="gap:10px">
       <div class="thumb" style="width:46px;height:46px;border-radius:12px">${ic(partIcon(o.part), 20)}</div>
       <div class="grow">
-        <div style="font-size:14.5px;font-weight:600">${esc(o.partName || partName(o.part))} ${esc(o.model)} × ${o.qty}</div>
+        <div style="font-size:14.5px;font-weight:600">${esc(o.name || o.partName || 'قطعة')} × ${o.qty}</div>
         <div class="t-xs" style="margin-top:3px;font-weight:500">${other ? esc(other.name) + ' · ' + esc(other.location || '') : ''}</div>
       </div>
       <div class="num" style="font-size:17px;font-weight:700">${money(o.total)}</div>
@@ -991,7 +1053,7 @@ function adminOrders(st) {
         </div>
         <div class="hstack" style="justify-content:space-between">
           <div>
-            <div style="font-size:14px;font-weight:600">${esc(o.partName || partName(o.part))} ${esc(o.model)} × ${o.qty}</div>
+            <div style="font-size:14px;font-weight:600">${esc(o.name || o.partName || 'قطعة')} × ${o.qty}</div>
             <div class="t-xs" style="margin-top:2px;font-weight:500">${esc(o.fromShopName || '')} ← ${esc(o.toShopName || '')}</div>
           </div>
           <div class="num" style="font-size:16px;font-weight:700">${money(o.total)}</div>
@@ -1118,7 +1180,7 @@ function successSheet(order) {
     </div>
     <div class="card" style="margin-bottom:14px">
       <div class="hstack" style="justify-content:space-between;margin-bottom:6px">
-        <span class="t-sm">${esc(order.partName || partName(order.part))} ${esc(order.model)} × ${order.qty}</span>
+        <span class="t-sm">${esc(order.name || 'القطعة')} × ${order.qty}</span>
         <span class="num" style="font-weight:700">${money(order.total)}</span>
       </div>
       <div class="hstack" style="justify-content:space-between">
@@ -1149,8 +1211,17 @@ document.addEventListener('input', (e) => {
   if (!el || !el.id) return;
   if (el.id === 'q') { S.search.q = el.value; rerenderKeepFocus('q'); }
   else if (el.id === 'paid') { S.order.paid = el.value.replace(/[^0-9]/g, ''); rerenderKeepFocus('paid'); }
-  else if (el.id === 'd-model') { S.draft.model = el.value; }
-  else if (el.id === 'd-price') { S.draft.price = el.value.replace(/[^0-9]/g, ''); }
+  else if (el.id === 'i-name') { S.draft.name = el.value; }
+  else if (el.id === 'i-model') { S.draft.model = el.value; }
+  else if (el.id === 'i-price') { S.draft.price = el.value.replace(/[^0-9]/g, ''); }
+  else if (el.id === 'c-name') { S.catDraft.name = el.value; }
+});
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el && (el.id === 'img-cam' || el.id === 'img-file') && el.files && el.files[0]) {
+    compressImage(el.files[0], (data) => { S.draft.image = data; itemSheet(); });
+  }
 });
 
 document.addEventListener('click', async (e) => {
@@ -1214,27 +1285,68 @@ document.addEventListener('click', async (e) => {
         toast('خرجت من الحساب');
         break;
 
-      /* ---- products ---- */
-      case 'addprod': addProductSheet(); break;
-      case 'draft-part': S.draft.part = v; addProductSheet(); break;
-      case 'draft-cond': S.draft.cond = v; addProductSheet(); break;
-      case 'draft-qty': S.draft.qty = Math.max(1, Math.min(99, S.draft.qty + (v === '+' ? 1 : -1))); addProductSheet(); break;
-      case 'draft-photo': S.draft.photo = !S.draft.photo; addProductSheet(); break;
-      case 'save-product': {
+      /* ---- categories ---- */
+      case 'add-cat':
+        S.catDraft = { mode: 'add', id: '', name: '' };
+        categorySheet();
+        break;
+      case 'edit-cat': {
+        const c = S.myCategories.find((x) => x.id === id);
+        if (!c) return;
+        S.catDraft = { mode: 'edit', id: c.id, name: c.name };
+        categorySheet();
+        break;
+      }
+      case 'save-cat': {
+        const name = val('c-name') || S.catDraft.name;
+        if (!name) { toast('اكتب اسم القسم'); return; }
+        S.ui.busy = true;
+        try {
+          if (S.catDraft.mode === 'edit') await renameCategory(S.catDraft.id, name);
+          else await addCategory(S.user.uid, name);
+          S.ui.busy = false; closeSheet(); render(); toast('القسم اتحفظ');
+        } catch (err) { S.ui.busy = false; toast(errMsg(err)); }
+        break;
+      }
+      case 'del-cat': {
+        const catId = id || S.catDraft.id;
+        const items = S.myProducts.filter((p) => p.categoryId === catId);
+        for (const p of items) { try { await deleteProduct(p.id); } catch (e) {} }
+        await deleteCategory(catId);
+        closeSheet(); render(); toast('القسم وقطعه اتشالوا');
+        break;
+      }
+
+      /* ---- items ---- */
+      case 'add-item':
+        S.draft = { categoryId: id, name: '', model: '', price: '', qty: 1, cond: 'original', image: '' };
+        itemSheet();
+        break;
+      case 'draft-cond': S.draft.cond = v; itemSheet(); break;
+      case 'draft-qty': S.draft.qty = Math.max(1, Math.min(99, S.draft.qty + (v === '+' ? 1 : -1))); itemSheet(); break;
+      case 'img-camera': { const el = document.getElementById('img-cam'); el && el.click(); break; }
+      case 'img-file': { const el = document.getElementById('img-file'); el && el.click(); break; }
+      case 'img-skip':
+      case 'img-clear':
+        S.draft.image = ''; itemSheet(); break;
+      case 'save-item': {
         const d = S.draft;
-        const model = val('d-model') || d.model;
-        const price = Number(val('d-price') || d.price);
-        if (!model) { toast('اكتب موديل الموبايل'); return; }
+        const cat = S.myCategories.find((c) => c.id === d.categoryId);
+        const name = val('i-name') || d.name;
+        const model = val('i-model') || d.model;
+        const price = Number(val('i-price') || d.price);
+        if (!name) { toast('اكتب اسم القطعة'); return; }
         if (!price) { toast('اكتب السعر'); return; }
         S.ui.busy = true;
         try {
-          await addProduct(S.user.uid, { part: d.part, partName: partName(d.part), model, price, qty: d.qty, cond: d.cond, photo: '' });
+          await addProduct(S.user.uid, {
+            categoryId: d.categoryId, categoryName: cat ? cat.name : '',
+            name, model, price, qty: d.qty, cond: d.cond, image: d.image
+          });
           S.ui.busy = false;
-          S.draft = { part: 'screen', model: '', price: '', qty: 1, cond: 'original', photo: false };
-          closeSheet(); render(); toast('القطعة اتضافت لمحلك');
-        } catch (err) {
-          S.ui.busy = false; toast(errMsg(err));
-        }
+          S.draft = { categoryId: '', name: '', model: '', price: '', qty: 1, cond: 'original', image: '' };
+          closeSheet(); render(); toast('القطعة اتضافت');
+        } catch (err) { S.ui.busy = false; toast(errMsg(err)); }
         break;
       }
       case 'del-product':
@@ -1244,11 +1356,11 @@ document.addEventListener('click', async (e) => {
 
       /* ---- search ---- */
       case 'clear-q': S.search.q = ''; render(); break;
-      case 'part': S.search.part = v; render(); break;
+      case 'cat': S.search.cat = v; render(); break;
       case 'cond': S.search.cond = v; render(); break;
       case 'filters': filtersSheet(); break;
       case 'sort': S.search.sort = v; closeSheet(); render(); break;
-      case 'reset-filters': S.search = { q: '', part: 'all', cond: 'all', sort: 'name' }; render(); break;
+      case 'reset-filters': S.search = { q: '', cat: 'all', cond: 'all', sort: 'name' }; render(); break;
 
       /* ---- order ---- */
       case 'qty': S.order.qty = Math.max(1, Math.min(99, S.order.qty + (v === '+' ? 1 : -1))); render(); break;
@@ -1266,7 +1378,7 @@ document.addEventListener('click', async (e) => {
             paymentType: S.order.pay, paidAmount: S.order.paid
           });
           S.ui.busy = false;
-          const snap = { part: p.part, partName: p.partName, model: p.model, qty: Math.min(S.order.qty, p.qty), total: Number(p.price) * Math.min(S.order.qty, p.qty), paymentType: S.order.pay, toShopName: toShop.name, id: orderId };
+          const snap = { name: p.name, qty: Math.min(S.order.qty, p.qty), total: Number(p.price) * Math.min(S.order.qty, p.qty), paymentType: S.order.pay, toShopName: toShop.name, id: orderId };
           S.order = { qty: 1, pay: 'cash', paid: '' };
           successSheet(snap);
         } catch (err) {
@@ -1368,6 +1480,7 @@ watchAuth(async (user) => {
       unsubs.push(watchAllShops((list) => { S.allShops = list; render(); }));
       unsubs.push(watchAllOrders((list) => { S.allOrders = list; render(); }));
       unsubs.push(watchAllProducts((list) => { S.allProducts = list; render(); }));
+      unsubs.push(watchAllCategories((list) => { S.allCategories = list; render(); }));
       if (location.hash !== '#/admin') location.hash = '#/admin';
     } else {
       unsubs.push(watchShop(user.uid, async (shop) => {
@@ -1380,6 +1493,8 @@ watchAuth(async (user) => {
         } catch (e) {}
       }));
       unsubs.push(watchMyProducts(user.uid, (list) => { S.myProducts = list; render(); }));
+      unsubs.push(watchMyCategories(user.uid, (list) => { S.myCategories = list; render(); }));
+      unsubs.push(watchAllCategories((list) => { S.allCategories = list; render(); }));
       unsubs.push(watchOutgoingOrders(user.uid, (list) => { S.outOrders = list; render(); }));
       unsubs.push(watchIncomingOrders(user.uid, (list) => { S.inOrders = list; render(); }));
       unsubs.push(watchAllShops((list) => { S.allShops = list; render(); }));
