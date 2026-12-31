@@ -209,7 +209,7 @@ function render() {
   let html = '';
   const route = seg[0] || 'shop';
 
-  if (!S.user && route !== 'login' && route !== 'screens') { location.hash = '#/login'; return; }
+  if (!S.user && !['login', 'screens', 'admin'].includes(route)) { location.hash = '#/login'; return; }
   if (S.user && S.admin.isAdmin && !['admin', 'screens', 'login'].includes(route)) { location.hash = '#/admin'; return; }
 
   switch (route) {
